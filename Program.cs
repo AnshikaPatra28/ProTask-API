@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. Add DB Context
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // 2. Register Repository Dependency Injection (Scoped lifecycle for web requests)
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
@@ -16,6 +16,12 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+// Apply pending migrations when the app starts
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
 
 // 3. Register Custom Exception Middleware at the very front of the request processing pipeline
 app.UseMiddleware<ExceptionMiddleware>();
